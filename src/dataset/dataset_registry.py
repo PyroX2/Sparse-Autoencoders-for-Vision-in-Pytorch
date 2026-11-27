@@ -10,7 +10,7 @@ dataset_registry = {
 }
 
 
-def get_dataset(dataset_config: ClsDataConfig) -> data.Dataset:
+def get_dataset_cls(dataset_config: ClsDataConfig) -> data.Dataset:
     dataset_id = dataset_config.dataset
     if dataset_id.lower() not in dataset_registry:
         raise ValueError(
