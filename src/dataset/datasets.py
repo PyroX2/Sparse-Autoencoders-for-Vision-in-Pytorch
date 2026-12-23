@@ -45,7 +45,7 @@ class ColoredMNISTDataset:
 
     def __init__(
         self,
-        val_split: float = 0.2,
+        val_size: float = 0.2,
         train_transform: v2.Transform | None = None,
         test_transform: v2.Transform | None = None,
         colored_proportions: float = 0.95,
@@ -62,7 +62,7 @@ class ColoredMNISTDataset:
 
         train_labels = torch.tensor([y for x, y in train_dataset])
         train_split, val_split = model_selection.train_test_split(
-            train_dataset, test_size=val_split, stratify=train_labels, random_state=seed
+            train_dataset, test_size=val_size, stratify=train_labels, random_state=seed
         )
 
         self.colors_list = colors_list
