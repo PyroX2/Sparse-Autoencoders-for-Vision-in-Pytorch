@@ -14,11 +14,21 @@ class ClsModelConfig(BaseModel):
 
 
 class SaeModelConfig(BaseModel):
-    type: str = Field(default="l1", descriptio="Type of SAE model.")
+    sae_type: str = Field(default="l1", description="Type of SAE model.")
     lr: float = Field(default=1e-03, description="SAE model training learning rate.")
     batch_size: int = Field(default=16, description="SAE model training batch size.")
     sae_input_layer: str = Field(
-        description="Name of classifier layer which activations will be used as SAE inputs."
+        default="linear_02",
+        description="Name of classifier layer which activations will be used as SAE inputs.",
+    )
+    n_inputs: int | None = Field(default=None, description="SAE input dimension.")
+    n_hidden: int = Field(default=256, description="SAE hidden dimension.")
+    topk: int = Field(
+        default=2, description="Number of SAE features activated by TopK variants."
+    )
+    expansion_factors: list[float] = Field(
+        default_factory=lambda: [0.25, 2.0, 4.0],
+        description="Expansion factors for the Matryoshka SAE.",
     )
 
 
