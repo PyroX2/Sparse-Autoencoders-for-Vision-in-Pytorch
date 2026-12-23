@@ -65,17 +65,20 @@ class ViT(nn.Module):
         self.fc_out = nn.Linear(d_model, n_outputs)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
+        batch_size = x.shape[0]
+
         x = self.patchify(x)
         x = self.patch_to_embedding(x)
         x = x + self.position_embedding
 
         # Prepend CLS token
-        x = torch.concat([self.cls_token, x], dim=1)
+        x = torch.concat([self.cls_token.repeat(batch_size, 1, 1), x], dim=1)
 
         x = self.transformer_block1(x)
         x = self.transformer_block2(x)
 
-        return self.fc_out(x)
+        cls_output = x[:, 0]
+        return self.fc_out(cls_output)
 
     def patchify(self, x: torch.Tensor) -> torch.Tensor:
         """
