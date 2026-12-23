@@ -46,7 +46,8 @@ class ColoredMNISTDataset:
     def __init__(
         self,
         val_split: float = 0.2,
-        transform: v2.Transform | None = None,
+        train_transform: v2.Transform | None = None,
+        test_transform: v2.Transform | None = None,
         colored_proportions: float = 0.95,
         colors_list: list | tuple = COLORS,
         seed: int = 0,
@@ -68,15 +69,14 @@ class ColoredMNISTDataset:
         self.pil_to_tensor = v2.Compose(
             [v2.ToImage(), v2.ToDtype(torch.float32, scale=True)]
         )
-        self.transform = transform
 
         train_x, train_y = self.color_dataset(train_split)
         val_x, val_y = self.color_dataset(val_split)
         test_x, test_y = self.color_dataset(test_dataset)
 
-        self.train = DummyDataset(train_x, train_y)
-        self.val = DummyDataset(val_x, val_y)
-        self.test = DummyDataset(test_x, test_y)
+        self.train = DummyDataset(train_x, train_y, train_transform)
+        self.val = DummyDataset(val_x, val_y, test_transform)
+        self.test = DummyDataset(test_x, test_y, test_transform)
 
     def color_dataset(self, dataset):
         x_list = []
