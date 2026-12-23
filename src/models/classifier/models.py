@@ -1,6 +1,8 @@
 import torch
 from torch import nn
 
+from src.models.classifier.blocks import TransformerBlock
+
 
 class MLP(nn.Module):
     def __init__(self, n_outputs: int = 10) -> None:
@@ -26,6 +28,80 @@ class CNN(nn.Module):
 
 
 class ViT(nn.Module):
-    def __init__(self):
+    def __init__(
+        self,
+        input_size: int = 28,
+        d_model: int = 64,
+        n_heads: int = 8,
+        patch_size: int = 4,
+        n_outputs: int = 10,
+    ):
         super().__init__()
-        raise NotImplementedError("ViT model class is not implemented.")
+        if input_size % patch_size != 0:
+            raise ValueError(
+                f"Input size ({input_size}) must be divisible by patch size ({patch_size})."
+            )
+
+        # Learnable position embeddings for the patches
+        self.patch_size = patch_size
+        self.d_model = d_model
+
+        self.position_embedding = nn.Parameter(
+            torch.randn(1, (input_size // patch_size) ** 2, d_model)
+        )
+
+        self.cls_token = nn.Parameter(torch.randn(1, 1, d_model))
+
+        self.patch_to_embedding = nn.Linear(patch_size * patch_size * 3, d_model)
+
+        self.unfold = nn.Unfold(kernel_size=patch_size, stride=patch_size)
+
+        self.transformer_block1 = TransformerBlock(
+            embed_dim=d_model, n_heads=n_heads, d_k=d_model // n_heads
+        )
+        self.transformer_block2 = TransformerBlock(
+            embed_dim=d_model, n_heads=n_heads, d_k=d_model // n_heads
+        )
+        self.fc_out = nn.Linear(d_model, n_outputs)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        x = self.patchify(x)
+        x = self.patch_to_embedding(x)
+        x = x + self.position_embedding
+
+        # Prepend CLS token
+        x = torch.concat([self.cls_token, x], dim=1)
+
+        x = self.transformer_block1(x)
+        x = self.transformer_block2(x)
+
+        return self.fc_out(x)
+
+    def patchify(self, x: torch.Tensor) -> torch.Tensor:
+        """
+        Converts an image into patches.
+        Args:
+            x (torch.Tensor): Input image tensor of shape (batch_size, channels, height, width).
+        Returns:
+            torch.Tensor: Patches tensor of shape (batch_size, num_patches, patch_dim).
+        """
+        patches = self.unfold(x)
+        patches = patches.permute(0, 2, 1)  # (batch_size, num_patches, patch_dim)
+        return patches
+
+    def img_from_patches(self, patches: torch.Tensor) -> torch.Tensor:
+        """
+        Reconstructs the original image from the patches.
+        Args:
+            patches (torch.Tensor): Tensor of shape (batch_size, num_patches, patch_dim).
+        Returns:
+            torch.Tensor: Reconstructed image of shape (batch_size, channels, height, width).
+        """
+        batch_size, num_patches, patch_dim = patches.shape
+        channels = patch_dim // (self.patch_size * self.patch_size)
+        height = width = int(num_patches**0.5) * self.patch_size
+        n_h = n_w = int(num_patches**0.5)
+
+        x = patches.reshape(batch_size, n_h, n_w, channels, height, width)
+        x = x.permute(0, 3, 1, 4, 2, 5)
+        return x.reshape(batch_size, channels, height, width)
