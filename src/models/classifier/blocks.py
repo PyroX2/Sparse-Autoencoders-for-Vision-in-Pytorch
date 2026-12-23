@@ -64,3 +64,41 @@ class SelfAttention(nn.Module):
         )
 
         return self.out(concat_heads)
+
+
+class TransformerBlock(nn.Module):
+    def __init__(
+        self,
+        embed_dim: int = 64,
+        n_heads: int = 8,
+        d_k: int = 8,
+        d_v: int | None = None,
+        mlp_scale: float = 2.0,
+    ):
+        super().__init__()
+        self.attn = SelfAttention(embed_dim, n_heads, d_k, d_v)
+
+        self.norm1 = nn.LayerNorm(embed_dim)
+        self.norm2 = nn.LayerNorm(embed_dim)
+
+        mlp_hidden_dim = int(embed_dim * mlp_scale)
+        self.fc = nn.Sequential(
+            nn.Linear(embed_dim, mlp_hidden_dim),
+            nn.ReLU(),
+            nn.Linear(mlp_hidden_dim, embed_dim),
+        )
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        # LayerNorm is applied before self attention and feed-forward. This is not consistent with
+        # "Attention is all you need" paper but recommended for ViT
+        x = x + self.attn(self.norm1(x))
+        x = x + self.fc(self.norm2(x))
+        return x
+
+
+if __name__ == "__main__":
+    x = torch.randn((1, 12, 64))
+
+    transformer_block = TransformerBlock(64, 8, 8)
+
+    print(transformer_block(x).shape)
