@@ -10,10 +10,10 @@ dataset_registry = {
 }
 
 
-def get_dataset_cls(dataset_config: ClsDataConfig) -> data.Dataset:
+def get_dataset_cls(dataset_config: ClsDataConfig) -> type[data.Dataset]:
     dataset_id = dataset_config.dataset
     if dataset_id.lower() not in dataset_registry:
         raise ValueError(
             f"{dataset_id} not recognized as valid dataset name. Valid names are {dataset_registry.keys()}"
         )
-    return dataset_registry[dataset_id.lower()](dataset_config)
+    return dataset_registry[dataset_id.lower()]
