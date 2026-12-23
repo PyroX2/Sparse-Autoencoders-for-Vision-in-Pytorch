@@ -20,7 +20,6 @@ class ClsTrainer(BaseTrainer):
         self.device = general_config.device
 
         self.dataset_config = dataset_config
-        self.setup_data()
         self.model = model.to(self.device)
         self.criterion = loss
         self.optimizer = optimizer
@@ -28,14 +27,21 @@ class ClsTrainer(BaseTrainer):
 
         self.train_loader = None
         self.val_loader = None
+        self.train_loader, self.val_loader = self.setup_data()
 
     def train(self):
+        train_losses = []
+        val_losses = []
         for epoch in range(self.train_config.epochs):
-            self.train_one_epoch()
+            train_loss = self.train_one_epoch()
             val_loss = self.evaluate()
+            train_losses.append(train_loss)
+            val_losses.append(val_loss)
             print(
-                f"Epoch {epoch + 1}/{self.train_config.epochs}, Validation Loss: {val_loss:.4f}"
+                f"Epoch {epoch + 1}/{self.train_config.epochs}, "
+                f"Train Loss: {train_loss:.4f}, Validation Loss: {val_loss:.4f}"
             )
+        return train_losses, val_losses
 
     def train_one_epoch(self) -> float:
         if self.train_loader is None:
@@ -88,8 +94,9 @@ class ClsTrainer(BaseTrainer):
 
     def setup_data(self) -> tuple[DataLoader, DataLoader]:
         dataset_cls = get_dataset_cls(self.dataset_config)
-        train_dataset = dataset_cls(self.dataset_config, split="train")
-        val_dataset = dataset_cls(self.dataset_config, split="val")
+        dataset = dataset_cls(self.dataset_config)
+        train_dataset = dataset.train
+        val_dataset = dataset.val
 
         train_loader = DataLoader(
             train_dataset, batch_size=self.train_config.batch_size, shuffle=True
