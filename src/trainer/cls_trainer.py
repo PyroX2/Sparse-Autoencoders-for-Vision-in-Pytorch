@@ -94,7 +94,7 @@ class ClsTrainer(BaseTrainer):
 
     def setup_data(self) -> tuple[DataLoader, DataLoader]:
         dataset_cls = get_dataset_cls(self.dataset_config)
-        dataset = dataset_cls(self.dataset_config)
+        dataset = dataset_cls()
         train_dataset = dataset.train
         val_dataset = dataset.val
 
