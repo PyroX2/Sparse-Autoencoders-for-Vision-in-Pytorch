@@ -34,6 +34,8 @@ class ClsTrainer(BaseTrainer):
     def train(self):
         train_losses = []
         val_losses = []
+        best_weights = self.model.state_dict()
+        best_val_loss = float("inf")
         for epoch in range(self.train_config.epochs):
             train_loss = self.train_one_epoch()
             val_loss = self.evaluate()
@@ -43,7 +45,11 @@ class ClsTrainer(BaseTrainer):
                 f"Epoch {epoch + 1}/{self.train_config.epochs}, "
                 f"Train Loss: {train_loss:.4f}, Validation Loss: {val_loss:.4f}"
             )
-        return train_losses, val_losses
+            if val_loss < best_val_loss:
+                best_val_loss = val_loss
+                best_weights = self.model.state_dict()
+
+        return train_losses, val_losses, best_weights
 
     def train_one_epoch(self) -> float:
         if self.train_loader is None:
