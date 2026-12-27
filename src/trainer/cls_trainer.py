@@ -4,6 +4,7 @@ from torch.utils.data import DataLoader
 
 from src.configs import ClsDataConfig, ClsTrainConfig, GeneralConfig
 from src.dataset import get_dataset_cls
+from src.dataset.datasets import ColoredMNISTDatasetBundle
 from src.trainer.base import BaseTrainer
 
 
@@ -25,8 +26,7 @@ class ClsTrainer(BaseTrainer):
         self.optimizer = optimizer
         self.train_config = train_config
 
-        self.train_dataset = None
-        self.val_dataset = None
+        self.dataset = None
         self.train_loader = None
         self.val_loader = None
         self.setup_data()
@@ -97,8 +97,13 @@ class ClsTrainer(BaseTrainer):
     def setup_data(self) -> tuple[DataLoader, DataLoader]:
         dataset_cls = get_dataset_cls(self.dataset_config)
         dataset = dataset_cls()
-        train_dataset = dataset.train
-        val_dataset = dataset.val
+
+        if isinstance(dataset, ColoredMNISTDatasetBundle):
+            train_dataset = dataset.colored_dataset.train
+            val_dataset = dataset.colored_dataset.val
+        else:
+            train_dataset = dataset.train
+            val_dataset = dataset.val
 
         train_loader = DataLoader(
             train_dataset, batch_size=self.train_config.batch_size, shuffle=True
@@ -107,7 +112,6 @@ class ClsTrainer(BaseTrainer):
             val_dataset, batch_size=self.train_config.batch_size, shuffle=False
         )
 
-        self.train_dataset = train_dataset
-        self.val_dataset = val_dataset
+        self.dataset = dataset
         self.train_loader = train_loader
         self.val_loader = val_loader

@@ -1,11 +1,15 @@
 from torch.utils import data
 
 from src.configs import ClsDataConfig
-from src.dataset.datasets import CelebADataset, ColoredMNISTDataset, WaterBirdsDataset
+from src.dataset.datasets import (
+    CelebADataset,
+    ColoredMNISTDatasetBundle,
+    WaterBirdsDataset,
+)
 
 dataset_registry = {
     "celeba": CelebADataset,
-    "coloredmnist": ColoredMNISTDataset,
+    "coloredmnist": ColoredMNISTDatasetBundle,
     "waterbirds": WaterBirdsDataset,
 }
 

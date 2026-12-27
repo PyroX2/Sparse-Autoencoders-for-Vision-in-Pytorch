@@ -105,6 +105,53 @@ class ColoredMNISTDataset:
         return colored_image.unsqueeze(0)
 
 
+class ColoredMNISTDatasetBundle:
+    def __init__(
+        self,
+        val_size: float = 0.2,
+        train_transform: v2.Transform | None = None,
+        test_transform: v2.Transform | None = None,
+        colored_proportions: float = 0.95,
+        colors_list: list | tuple = ColoredMNISTDataset.COLORS,
+        seed: int = 0,
+    ):
+        self.colored_dataset = ColoredMNISTDataset(
+            val_size=val_size,
+            train_transform=train_transform,
+            test_transform=test_transform,
+            colored_proportions=colored_proportions,
+            colors_list=colors_list,
+            seed=seed,
+        )
+
+        self.clean_dataset = ColoredMNISTDataset(
+            val_size=val_size,
+            train_transform=train_transform,
+            test_transform=test_transform,
+            colored_proportions=0.0,  # No coloring for clean dataset
+            colors_list=colors_list,
+            seed=seed,
+        )
+
+        self.fully_colored_dataset = ColoredMNISTDataset(
+            val_size=val_size,
+            train_transform=train_transform,
+            test_transform=test_transform,
+            colored_proportions=1.0,  # Fully colored dataset
+            colors_list=colors_list,
+            seed=seed,
+        )
+
+        self.colors_flipped_dataset = ColoredMNISTDataset(
+            val_size=val_size,
+            train_transform=train_transform,
+            test_transform=test_transform,
+            colored_proportions=colored_proportions,
+            colors_list=list(reversed(colors_list)),  # Flip the colors
+            seed=seed,
+        )
+
+
 class WaterBirdsDataset(data.Dataset):
     def __init__(self):
         super().__init__()
