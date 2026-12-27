@@ -25,9 +25,11 @@ class ClsTrainer(BaseTrainer):
         self.optimizer = optimizer
         self.train_config = train_config
 
+        self.train_dataset = None
+        self.val_dataset = None
         self.train_loader = None
         self.val_loader = None
-        self.train_loader, self.val_loader = self.setup_data()
+        self.setup_data()
 
     def train(self):
         train_losses = []
@@ -105,4 +107,7 @@ class ClsTrainer(BaseTrainer):
             val_dataset, batch_size=self.train_config.batch_size, shuffle=False
         )
 
-        return train_loader, val_loader
+        self.train_dataset = train_dataset
+        self.val_dataset = val_dataset
+        self.train_loader = train_loader
+        self.val_loader = val_loader
