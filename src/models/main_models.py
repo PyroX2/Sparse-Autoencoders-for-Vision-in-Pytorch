@@ -5,14 +5,10 @@ from src.configs.model_config import ClsModelConfig, ModelConfig, SaeModelConfig
 from src.models.model_registry import classifier_models_registry, sae_models_registry
 
 
-class ClsModel(nn.Module):
-    def __init__(self, model_config: ClsModelConfig):
-        super().__init__()
-        self.model_config = model_config
-        self.model = self._resolve_model()
-
-    def _resolve_model(self):
-        model_id = self.model_config.type
+class ClsModel:
+    @staticmethod
+    def from_config(model_config: ClsModelConfig):
+        model_id = model_config.type
 
         if model_id.lower() in classifier_models_registry:
             model_cls = classifier_models_registry[model_id.lower()]
@@ -21,10 +17,7 @@ class ClsModel(nn.Module):
                 f"{model_id} is not recognized as valid classifier model type. Valid ids are: {classifier_models_registry.keys()}"
             )
 
-        return model_cls(n_outputs=self.model_config.n_outputs)
-
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
-        return self.model(x)
+        return model_cls(n_outputs=model_config.n_outputs)
 
 
 class SaeModel(nn.Module):
