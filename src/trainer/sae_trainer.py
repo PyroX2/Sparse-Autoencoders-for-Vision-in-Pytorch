@@ -60,12 +60,15 @@ class SaeTrainer(BaseTrainer):
         return total_loss / max(total_samples, 1)
 
     @torch.no_grad()
-    def evaluate(self) -> float:
+    def evaluate(self, val_loader=None) -> float:
         self.model.eval()
         total_loss = 0.0
         total_samples = 0
 
-        for batch in self.val_loader:
+        if val_loader is None:
+            val_loader = self.val_loader
+
+        for batch in val_loader:
             inputs = batch[0] if isinstance(batch, (list, tuple)) else batch
             inputs = inputs.to(self.device)
 
