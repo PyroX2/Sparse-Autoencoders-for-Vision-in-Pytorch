@@ -1,4 +1,5 @@
 from abc import ABC, abstractmethod
+from collections.abc import Sequence
 
 import torch
 from torch import nn
@@ -6,7 +7,7 @@ from torch import nn
 from src.models.classifier.blocks import TransformerBlock
 
 
-class BaseClsModel(ABC):
+class BaseClsModel(nn.Module, ABC):
     @abstractmethod
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         pass
@@ -15,8 +16,12 @@ class BaseClsModel(ABC):
     def get_output_from_layer(self, x: torch.Tensor, layer_name: str) -> torch.Tensor:
         pass
 
+    @abstractmethod
+    def forward_from_layer(self, x: torch.Tensor, layer_name: str) -> torch.Tensor:
+        pass
 
-class MLP(BaseClsModel, nn.Module):
+
+class MLP(BaseClsModel):
     def __init__(self, n_outputs: int = 10) -> None:
         super().__init__()
         self.fc = nn.Sequential()
@@ -48,6 +53,17 @@ class MLP(BaseClsModel, nn.Module):
                 return x
         raise ValueError(f"Layer {layer_name} not found in the model.")
 
+    def forward_from_layer(self, x: torch.Tensor, layer_name: str) -> torch.Tensor:
+        found_layer = False
+        for name, layer in self.fc.named_children():
+            if found_layer:
+                x = layer(x)
+            elif name == layer_name:
+                found_layer = True
+        if not found_layer:
+            raise ValueError(f"Layer {layer_name} not found in the model.")
+        return x
+
 
 class CNN(nn.Module):
     def __init__(self):
@@ -55,7 +71,7 @@ class CNN(nn.Module):
         raise NotImplementedError("CNN model class is not implemented.")
 
 
-class ViT(BaseClsModel, nn.Module):
+class ViT(BaseClsModel):
     def __init__(
         self,
         input_size: int = 28,
@@ -161,3 +177,89 @@ class ViT(BaseClsModel, nn.Module):
             return self.fc_out(cls_output)
         else:
             raise ValueError(f"Layer {layer_name} not found in the model.")
+
+    def forward_from_layer(self, x: torch.Tensor, layer_name: str) -> torch.Tensor:
+        if layer_name == "fc_out":
+            return x
+        if layer_name == "transformer_block1":
+            x = self.transformer_block2(x)
+        elif layer_name != "transformer_block2":
+            raise ValueError(f"Layer {layer_name} not found in the model.")
+
+        cls_output = x[:, 0]
+        return self.fc_out(cls_output)
+
+
+class TrimmedClsModel(nn.Module):
+    def __init__(
+        self,
+        cls_model: BaseClsModel,
+        sae_model: nn.Module,
+        neurons_to_kill: Sequence[int] | None = None,
+        sae_features_layer: str = "linear_03",
+        steering_weights: float | Sequence[float] = 0.5,
+    ) -> None:
+        super().__init__()
+        self.cls_model = cls_model
+        self.sae_model = sae_model
+        self.sae_features_layer = sae_features_layer
+
+        neuron_indices = torch.as_tensor(
+            [] if neurons_to_kill is None else neurons_to_kill,
+            dtype=torch.long,
+            device=self.sae_model.weights.device,
+        )
+        self.register_buffer("neurons_to_kill", neuron_indices)
+
+        weights = torch.as_tensor(
+            steering_weights,
+            dtype=self.sae_model.weights.dtype,
+            device=self.sae_model.weights.device,
+        )
+        if weights.ndim == 0:
+            weights = weights.expand(neuron_indices.numel())
+        else:
+            weights = weights.reshape(-1)
+            if weights.numel() != neuron_indices.numel():
+                raise ValueError(
+                    "steering_weights must be a scalar or have one value per "
+                    "selected neuron."
+                )
+
+        steering_vector = torch.zeros(
+            (self.sae_model.hidden_dim, 1),
+            dtype=self.sae_model.weights.dtype,
+            device=self.sae_model.weights.device,
+        )
+        steering_vector[neuron_indices] = weights.unsqueeze(-1)
+        self.register_buffer("steering_weights", steering_vector)
+
+    @property
+    def steering_matrix(self) -> torch.Tensor:
+        return self.sae_model.weights.T * self.steering_weights
+
+    def forward(
+        self, x: torch.Tensor, return_topk_indices: bool = False
+    ) -> torch.Tensor | tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        embedding = self.cls_model.get_output_from_layer(x, self.sae_features_layer)
+        init_hidden = self.sae_model.encode(embedding)
+
+        topk = getattr(self.sae_model, "topk", 0)
+        if not isinstance(topk, int):
+            raise TypeError("The SAE topk value must be an integer.")
+
+        if topk > 0:
+            _, init_indices = torch.topk(init_hidden, topk, dim=-1)
+            modification_vector = self.steering_matrix[init_indices].sum(dim=-2)
+            modified_embedding = embedding - modification_vector
+            post_hidden = self.sae_model.encode(modified_embedding)
+        else:
+            modified_embedding = embedding
+            post_hidden = init_hidden
+
+        cls_output = self.cls_model.forward_from_layer(
+            modified_embedding, self.sae_features_layer
+        )
+        if return_topk_indices:
+            return cls_output, init_hidden, post_hidden
+        return cls_output
