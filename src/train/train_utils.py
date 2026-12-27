@@ -51,9 +51,7 @@ def cls_train_one_epoch(
 
 
 @torch.no_grad()
-def cls_evaluate(
-    model, dataloader, criterion, metrics_calculator=None, device="cuda"
-):
+def cls_evaluate(model, dataloader, criterion, metrics_calculator=None, device="cuda"):
     """
     Evaluates the model given a dataloader
 
@@ -135,7 +133,7 @@ def cls_train(
 
         if metrics_calculator is None:
             print(
-                f"Epoch {epoch+1}/{epochs} - Train Loss: {train_loss:.6f}, "
+                f"Epoch {epoch + 1}/{epochs} - Train Loss: {train_loss:.6f}, "
                 f"Val Loss: {val_loss:.6f}"
             )
         else:
@@ -143,7 +141,7 @@ def cls_train(
                 metrics_calculator.compute_all()
             )
             print(
-                f"Epoch {epoch+1}/{epochs} - Train Loss: {train_loss:.6f}, "
+                f"Epoch {epoch + 1}/{epochs} - Train Loss: {train_loss:.6f}, "
                 f"Val Loss: {val_loss:.6f}, Accuracy: {accuracy:.6f}, "
                 f"Precision: {precision:.6f}, Recall: {recall:.6f}, "
                 f"F1 Score: {f1_score:.6f}, AUPRC: {auprc:.6f}, "
@@ -157,9 +155,7 @@ def cls_train(
             best_val_loss = val_loss
             best_weights = model.state_dict()
 
-    model.load_state_dict(best_weights)
-
-    return train_losses, val_losses
+    return train_losses, val_losses, best_weights
 
 
 def sae_train_one_epoch(model, train_dl, criterion, optimizer, device="cuda"):
@@ -289,7 +285,7 @@ def sae_train(model, train_dl, val_dl, criterion, optimizer, epochs=10, device="
         )
 
         print(
-            f"Epoch {epoch+1}/{epochs} - Train Loss: {train_loss:.6f}, Val Loss: {val_loss:.6f}, Train active neurons: {train_mean_active_neurons:.6f}, Val active neurons: {val_mean_active_neurons:.6f}"
+            f"Epoch {epoch + 1}/{epochs} - Train Loss: {train_loss:.6f}, Val Loss: {val_loss:.6f}, Train active neurons: {train_mean_active_neurons:.6f}, Val active neurons: {val_mean_active_neurons:.6f}"
         )
 
         train_losses.append(train_loss)
@@ -299,6 +295,4 @@ def sae_train(model, train_dl, val_dl, criterion, optimizer, epochs=10, device="
             best_val_loss = val_loss
             best_weights = model.state_dict()
 
-    model.load_state_dict(best_weights)
-
-    return train_losses, val_losses
+    return train_losses, val_losses, best_weights
