@@ -21,6 +21,9 @@ class SaeModelConfig(BaseModel):
         default="linear_02",
         description="Name of classifier layer which activations will be used as SAE inputs.",
     )
+    input_shape: int | None = Field(
+        default=None, description="SAE input/output dimension."
+    )
     n_inputs: int | None = Field(default=None, description="SAE input dimension.")
     n_hidden: int = Field(default=256, description="SAE hidden dimension.")
     topk: int = Field(
