@@ -79,4 +79,5 @@ class SaeTrainer(BaseTrainer):
         return total_loss / max(total_samples, 1)
 
     def setup_data(self):
-        return self.train_loader, self.val_loader
+        # This method can be implemented to set up data loaders if needed.
+        pass
