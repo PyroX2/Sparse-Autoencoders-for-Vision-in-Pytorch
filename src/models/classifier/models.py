@@ -20,6 +20,22 @@ class MLP(nn.Module):
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         return self.fc(x)
 
+    def get_output_from_layer(self, x: torch.Tensor, layer_name: str) -> torch.Tensor:
+        """
+        Get the output from a specific layer in the model.
+
+        Args:
+            x (torch.Tensor): Input tensor.
+            layer_name (str): Name of the layer to get the output from.
+        Returns:
+            torch.Tensor: Output from the specified layer.
+        """
+        for name, layer in self.fc.named_children():
+            x = layer(x)
+            if name == layer_name:
+                return x
+        raise ValueError(f"Layer {layer_name} not found in the model.")
+
 
 class CNN(nn.Module):
     def __init__(self):
@@ -108,3 +124,28 @@ class ViT(nn.Module):
         x = patches.reshape(batch_size, n_h, n_w, channels, height, width)
         x = x.permute(0, 3, 1, 4, 2, 5)
         return x.reshape(batch_size, channels, height, width)
+
+    def get_output_from_layer(self, x: torch.Tensor, layer_name: str) -> torch.Tensor:
+        batch_size = x.shape[0]
+
+        x = self.patchify(x)
+        x = self.patch_to_embedding(x)
+        x = x + self.position_embedding
+
+        # Prepend CLS token
+        x = torch.concat([self.cls_token.repeat(batch_size, 1, 1), x], dim=1)
+
+        if layer_name == "transformer_block1":
+            x = self.transformer_block1(x)
+            return x
+        elif layer_name == "transformer_block2":
+            x = self.transformer_block1(x)
+            x = self.transformer_block2(x)
+            return x
+        elif layer_name == "fc_out":
+            x = self.transformer_block1(x)
+            x = self.transformer_block2(x)
+            cls_output = x[:, 0]
+            return self.fc_out(cls_output)
+        else:
+            raise ValueError(f"Layer {layer_name} not found in the model.")
