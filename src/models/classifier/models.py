@@ -1,10 +1,22 @@
+from abc import ABC, abstractmethod
+
 import torch
 from torch import nn
 
 from src.models.classifier.blocks import TransformerBlock
 
 
-class MLP(nn.Module):
+class BaseClsModel(ABC):
+    @abstractmethod
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        pass
+
+    @abstractmethod
+    def get_output_from_layer(self, x: torch.Tensor, layer_name: str) -> torch.Tensor:
+        pass
+
+
+class MLP(BaseClsModel, nn.Module):
     def __init__(self, n_outputs: int = 10) -> None:
         super().__init__()
         self.fc = nn.Sequential()
@@ -43,7 +55,7 @@ class CNN(nn.Module):
         raise NotImplementedError("CNN model class is not implemented.")
 
 
-class ViT(nn.Module):
+class ViT(BaseClsModel, nn.Module):
     def __init__(
         self,
         input_size: int = 28,
